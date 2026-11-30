@@ -388,6 +388,10 @@ Send, edit, and delete operations require:
 
 See [`docs/frontend-integration.md`](docs/frontend-integration.md) for REST and JavaScript examples, including authentication storage, neighborhood joining, channel creation, message reporting, history requests, and STOMP subscriptions.
 
+See [`docs/frontend-design.md`](docs/frontend-design.md) for the proposed
+frontend information architecture, key user journeys, visual direction, and
+interaction guidelines.
+
 ## Community project funds
 
 Verified neighborhood members can contribute to active project funds through Fapshi's hosted checkout. Fund balances are derived from an append-only ledger and include the net amount Fapshi reports after fees. A contribution is credited only after its payment is confirmed by Fapshi's status API or verified webhook.
