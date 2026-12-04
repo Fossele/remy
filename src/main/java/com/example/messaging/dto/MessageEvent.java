@@ -11,8 +11,8 @@ public record MessageEvent(
         UUID senderId,
         MutationType mutationType,
         String content,
-        boolean edited,
-        boolean deleted,
+        Boolean edited,
+        Boolean deleted,
         Instant updatedAt
 ) {
     public enum MutationType { EDIT, DELETE, CREATE }
@@ -21,6 +21,9 @@ public record MessageEvent(
     public MessageEvent {
         Objects.requireNonNull(channelId, "channelId cannot be null");
         Objects.requireNonNull(mutationType, "mutationType cannot be null");
+
+        edited = Boolean.TRUE.equals(edited);
+        deleted = Boolean.TRUE.equals(deleted);
 
         if (updatedAt == null) {
             updatedAt = Instant.now();

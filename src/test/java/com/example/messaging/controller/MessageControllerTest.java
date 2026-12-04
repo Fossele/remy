@@ -174,4 +174,21 @@ class MessageControllerTest {
 
         verify(repository, never()).save(any());
     }
+
+    @Test
+    void missingPrincipalIsRejectedAsUnauthorized() {
+        UUID channelId = UUID.randomUUID();
+
+        assertThatThrownBy(() -> controller.sendMessage(
+                channelId,
+                new MessageEvent(null, channelId, null, MessageEvent.MutationType.CREATE,
+                        "hello", false, false, null),
+                null
+        ))
+                .isInstanceOf(ResponseStatusException.class)
+                .extracting(exception -> ((ResponseStatusException) exception).getStatusCode().value())
+                .isEqualTo(401);
+
+        verify(repository, never()).save(any());
+    }
 }

@@ -10,6 +10,7 @@ import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.MessageBuilder;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 
@@ -55,6 +56,20 @@ class WebSocketAuthInterceptorTest {
         assertThatThrownBy(() -> interceptor.preSend(connectMessage(null), channel))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Bearer token is required");
+    }
+
+    @Test
+    void connectRejectsNonUuidSubject() {
+        Jwt jwt = Jwt.withTokenValue("token")
+                .header("alg", "HS256")
+                .subject("alice")
+                .claim("roles", List.of("USER"))
+                .build();
+        when(jwtDecoder.decode("token")).thenReturn(jwt);
+
+        assertThatThrownBy(() -> interceptor.preSend(connectMessage("Bearer token"), channel))
+                .isInstanceOf(BadCredentialsException.class)
+                .hasMessage("JWT subject must be a user UUID");
     }
 
     private Message<?> connectMessage(String authorization) {

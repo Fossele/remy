@@ -109,9 +109,12 @@ public class MessageController {
     }
 
     private UUID currentUserId(Principal principal) {
+        if (principal == null || principal.getName() == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing authenticated user");
+        }
         try {
             return UUID.fromString(principal.getName());
-        } catch (RuntimeException exception) {
+        } catch (IllegalArgumentException exception) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid authenticated user");
         }
     }

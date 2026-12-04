@@ -7,6 +7,7 @@ import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.messaging.support.ChannelInterceptor;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -14,6 +15,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
@@ -32,6 +34,13 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
             }
 
             Jwt jwt = jwtDecoder.decode(authorization.substring(7));
+            UUID userId;
+            try {
+                userId = UUID.fromString(jwt.getSubject());
+            } catch (IllegalArgumentException | NullPointerException exception) {
+                throw new BadCredentialsException("JWT subject must be a user UUID");
+            }
+
             List<String> roles = jwt.getClaimAsStringList("roles");
             if (roles == null) {
                 roles = List.of();
@@ -39,7 +48,7 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
             List<SimpleGrantedAuthority> authorities = roles.stream()
                     .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
                     .toList();
-            accessor.setUser(new JwtAuthenticationToken(jwt, authorities, jwt.getSubject()));
+            accessor.setUser(new JwtAuthenticationToken(jwt, authorities, userId.toString()));
             return MessageBuilder.createMessage(message.getPayload(), accessor.getMessageHeaders());
         }
 

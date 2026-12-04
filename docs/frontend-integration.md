@@ -29,11 +29,59 @@ async function api(path, { method = "GET", body, token } = {}) {
     body: body ? JSON.stringify(body) : undefined
   });
 
-  if (!response.ok) {
-    throw new Error(await response.text());
+  const rawBody = response.status === 204 ? "" : await response.text();
+  let data = null;
+  if (rawBody) {
+    try {
+      data = JSON.parse(rawBody);
+    } catch {
+      data = { detail: rawBody };
+    }
   }
 
-  return response.status === 204 ? null : response.json();
+  if (!response.ok) {
+    throw new ApiError(response.status, data);
+  }
+
+  return data;
+}
+
+class ApiError extends Error {
+  constructor(status, problem) {
+    super(problem?.detail || problem?.title || `Request failed (${status})`);
+    this.name = "ApiError";
+    this.status = status;
+    this.errors = problem?.errors || {};
+  }
+}
+```
+
+REST errors use the [Problem Details](https://www.rfc-editor.org/rfc/rfc9457) shape. Validation responses may include an `errors` object keyed by field:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "Request validation failed.",
+  "instance": "/api/neighborhoods",
+  "errors": {
+    "name": "must not be blank"
+  }
+}
+```
+
+Catch `ApiError` to handle expected statuses or show field errors:
+
+```js
+try {
+  await api("/api/neighborhoods", { method: "POST", token, body });
+} catch (error) {
+  if (error instanceof ApiError && error.status === 400) {
+    console.error(error.errors);
+  } else {
+    throw error;
+  }
 }
 ```
 
@@ -469,7 +517,7 @@ Install the frontend packages:
 npm install sockjs-client @stomp/stompjs
 ```
 
-Connect with the access token:
+Connect with the current access token. The JWT `sub` must be the user's UUID; if a send returns `401`, refresh or log in again and reconnect with the new access token.
 
 ```js
 import SockJS from "sockjs-client";
@@ -485,6 +533,11 @@ stomp.connect(
       frame => console.log(JSON.parse(frame.body))
     );
 
+    stomp.subscribe("/user/queue/errors", frame => {
+      const problem = JSON.parse(frame.body);
+      console.error(problem.title, problem.detail);
+    });
+
     stomp.send(
       `/app/chat.sendMessage/${channelId}`,
       {},
@@ -497,6 +550,9 @@ stomp.connect(
   }
 );
 ```
+
+For `CREATE` events, `edited` and `deleted` are optional and default to `false`.
+Message-handler errors are sent as Problem Details to the authenticated user's `/user/queue/errors` subscription.
 
 STOMP destinations:
 
