@@ -38,6 +38,9 @@ public class User {
     @Column(name = "display_name", length = 100)
     private String displayName;
 
+    @Column(name = "phone_number", length = 32)
+    private String phoneNumber;
+
     @Column(name = "avatar_url", length = 255)
     private String avatarUrl;
 

@@ -31,6 +31,7 @@ public class UserService {
         User user = User.builder()
                 .username(request.username())
                 .email(request.email())
+                .phoneNumber(request.phoneNumber())
                 .passwordHash(passwordEncoder.encode(request.password()))
                 .displayName(request.displayName())
                 .role(UserRole.USER)

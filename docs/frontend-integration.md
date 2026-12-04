@@ -50,9 +50,13 @@ POST /api/auth/register
   "username": "alice",
   "email": "alice@example.com",
   "password": "password123",
-  "displayName": "Alice"
+  "displayName": "Alice",
+  "phoneNumber": "+237 670 000 000"
 }
 ```
+
+`phoneNumber` is optional; omit it when the user does not provide a number.
+When provided, it is stored with the account and included in the user profile returned by registration, login, and `GET /api/users/me`.
 
 ```js
 const registered = await api("/api/auth/register", {
@@ -61,7 +65,8 @@ const registered = await api("/api/auth/register", {
     username: "alice",
     email: "alice@example.com",
     password: "password123",
-    displayName: "Alice"
+    displayName: "Alice",
+    phoneNumber: "+237 670 000 000"
   }
 });
 ```

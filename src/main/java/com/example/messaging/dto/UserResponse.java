@@ -8,6 +8,7 @@ public record UserResponse(
         UUID id,
         String username,
         String email,
+        String phoneNumber,
         String displayName,
         String avatarUrl,
         String role
@@ -17,6 +18,7 @@ public record UserResponse(
                 user.getId(),
                 user.getUsername(),
                 user.getEmail(),
+                user.getPhoneNumber(),
                 user.getDisplayName(),
                 user.getAvatarUrl(),
                 user.getRole().name()

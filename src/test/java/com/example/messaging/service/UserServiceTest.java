@@ -34,7 +34,9 @@ class UserServiceTest {
     @Test
     void registerHashesPasswordAndCreatesUser() {
         UUID userId = UUID.randomUUID();
-        RegisterRequest request = new RegisterRequest("alice", "alice@example.com", "password123", "Alice");
+        RegisterRequest request = new RegisterRequest(
+                "alice", "alice@example.com", "password123", "Alice", "+237 670 000 000"
+        );
 
         when(userRepository.existsByUsername("alice")).thenReturn(false);
         when(userRepository.existsByEmail("alice@example.com")).thenReturn(false);
@@ -55,6 +57,8 @@ class UserServiceTest {
         assertThat(saved.getRole()).isEqualTo(UserRole.USER);
         assertThat(response.id()).isEqualTo(userId);
         assertThat(response.username()).isEqualTo("alice");
+        assertThat(saved.getPhoneNumber()).isEqualTo("+237 670 000 000");
+        assertThat(response.phoneNumber()).isEqualTo("+237 670 000 000");
     }
 
     @Test
@@ -62,7 +66,7 @@ class UserServiceTest {
         when(userRepository.existsByUsername("alice")).thenReturn(true);
 
         assertThatThrownBy(() -> userService.register(
-                new RegisterRequest("alice", "alice@example.com", "password123", null)
+                new RegisterRequest("alice", "alice@example.com", "password123", null, null)
         ))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Username is already in use");
@@ -77,7 +81,7 @@ class UserServiceTest {
         when(userRepository.existsByEmail("alice@example.com")).thenReturn(true);
 
         assertThatThrownBy(() -> userService.register(
-                new RegisterRequest("alice", "alice@example.com", "password123", null)
+                new RegisterRequest("alice", "alice@example.com", "password123", null, null)
         ))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Email is already in use");

@@ -32,7 +32,7 @@ class UserControllerTest {
                 .subject(userId.toString())
                 .build();
         UserResponse response = new UserResponse(
-                userId, "alice", "alice@example.com", "Alice", null, "USER"
+                userId, "alice", "alice@example.com", null, "Alice", null, "USER"
         );
         when(userService.getById(userId)).thenReturn(response);
 

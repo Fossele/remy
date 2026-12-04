@@ -101,9 +101,12 @@ Content-Type: application/json
   "username": "alice",
   "email": "alice@example.com",
   "password": "password123",
-  "displayName": "Alice"
+  "displayName": "Alice",
+  "phoneNumber": "+237 670 000 000"
 }
 ```
+
+`phoneNumber` is optional; omit it if the user does not provide one.
 
 ```bash
 curl -X POST http://localhost:8080/api/auth/register \
@@ -112,7 +115,8 @@ curl -X POST http://localhost:8080/api/auth/register \
     "username": "alice",
     "email": "alice@example.com",
     "password": "password123",
-    "displayName": "Alice"
+    "displayName": "Alice",
+    "phoneNumber": "+237 670 000 000"
   }'
 ```
 
@@ -188,6 +192,7 @@ Authorization: Bearer ACCESS_TOKEN
 | `POST` | `/api/auth/logout` | Revoke refresh token |
 | `GET` | `/api/users/me` | Read current user |
 | `GET` | `/api/neighborhoods` | List active neighborhoods |
+| `GET` | `/api/neighborhoods/mine` | List the current user's neighborhoods and membership statuses |
 | `POST` | `/api/neighborhoods` | Create a neighborhood |
 | `POST` | `/api/neighborhoods/{id}/join` | Join or request membership |
 | `POST` | `/api/neighborhoods/{id}/members/{memberId}/verify` | Verify a member |

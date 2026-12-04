@@ -107,7 +107,7 @@ class AuthControllerTest {
                 "access-token",
                 "refresh-token",
                 900,
-                new UserResponse(UUID.randomUUID(), "alice", "alice@example.com", "Alice", null, "USER")
+                new UserResponse(UUID.randomUUID(), "alice", "alice@example.com", null, "Alice", null, "USER")
         );
     }
 }
