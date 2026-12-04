@@ -3,8 +3,11 @@ package com.example.messaging.controller;
 import com.example.messaging.dto.ChatMessageResponse;
 import com.example.messaging.dto.MessageEvent;
 import com.example.messaging.dto.TypingEventPayload;
+import com.example.messaging.entity.AuditAction;
+import com.example.messaging.entity.AuditOutcome;
 import com.example.messaging.entity.ChatMessage;
 import com.example.messaging.repository.ChatMessageRepository;
+import com.example.messaging.service.AuditService;
 import com.example.messaging.service.NeighborhoodService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,10 +21,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.security.Principal;
 import java.util.UUID;
-import com.example.messaging.entity.AuditAction;
-import com.example.messaging.entity.AuditOutcome;
-import com.example.messaging.service.AuditService;
-import lombok.extern.slf4j.Slf4j;
 
 @Controller
 @RequiredArgsConstructor
@@ -109,12 +108,21 @@ public class MessageController {
     }
 
     private UUID currentUserId(Principal principal) {
-        if (principal == null || principal.getName() == null) {
+        if (principal == null) {
+            log.warn("WebSocket message rejected reason=missing_principal");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing authenticated user");
+        }
+        String principalName = principal.getName();
+        if (principalName == null) {
+            log.warn("WebSocket message rejected reason=principal_name_missing principalType={}",
+                    principal.getClass().getName());
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing authenticated user");
         }
         try {
-            return UUID.fromString(principal.getName());
+            return UUID.fromString(principalName);
         } catch (IllegalArgumentException exception) {
+            log.warn("WebSocket message rejected reason=principal_name_not_uuid principalType={}",
+                    principal.getClass().getName());
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid authenticated user");
         }
     }

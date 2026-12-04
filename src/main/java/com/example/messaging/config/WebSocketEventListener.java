@@ -15,6 +15,8 @@ import org.springframework.web.socket.messaging.SessionConnectedEvent;
 import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 
 import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
 
 @Component
 public class WebSocketEventListener {
@@ -28,7 +30,10 @@ public class WebSocketEventListener {
 
     @EventListener
     public void handleWebSocketConnectListener(SessionConnectedEvent event) {
-        logger.info("New WebSocket connection established");
+        StompHeaderAccessor accessor = StompHeaderAccessor.wrap(event.getMessage());
+        java.security.Principal principal = accessor.getUser();
+        logger.info("WebSocket connection established sessionId={} principalPresent={} principalNameIsUuid={}",
+                accessor.getSessionId(), principal != null, hasUuidPrincipal(principal));
     }
 
 
@@ -37,6 +42,7 @@ public class WebSocketEventListener {
         StompHeaderAccessor accessor = StompHeaderAccessor.wrap(event.getMessage());
         java.security.Principal principal = accessor.getUser();
         if (principal == null) {
+            logger.warn("WebSocket disconnected without Principal sessionId={}", accessor.getSessionId());
             return;
         }
         String username = principal.getName();
@@ -47,11 +53,14 @@ public class WebSocketEventListener {
                 username = tokenUsername;
             }
         }
-        logger.info("{} disconnected", username);
+        logger.info("WebSocket disconnected sessionId={} username={}", accessor.getSessionId(), username);
         messaging.convertAndSend("/topic/public",
                 new ChatMessage( null, username, Instant.now()));
 
-        String activeChannelId = (String) accessor.getSessionAttributes().get("activeChannelId");
+        Map<String, Object> sessionAttributes = accessor.getSessionAttributes();
+        String activeChannelId = sessionAttributes == null
+                ? null
+                : (String) sessionAttributes.get("activeChannelId");
 
         if (username != null && activeChannelId != null) {
             logger.info("User {} disconnected abruptly from channel {}", username, activeChannelId);
@@ -64,6 +73,18 @@ public class WebSocketEventListener {
                     "/topic/channel." + activeChannelId + ".typing",
                     typingEvent
             );
+        }
+    }
+
+    private boolean hasUuidPrincipal(java.security.Principal principal) {
+        if (principal == null || principal.getName() == null) {
+            return false;
+        }
+        try {
+            UUID.fromString(principal.getName());
+            return true;
+        } catch (IllegalArgumentException exception) {
+            return false;
         }
     }
 }

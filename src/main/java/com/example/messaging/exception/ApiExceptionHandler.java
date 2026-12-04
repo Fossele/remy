@@ -45,6 +45,8 @@ public class ApiExceptionHandler {
                     error.getDefaultMessage() == null ? "Invalid value." : error.getDefaultMessage());
         }
         problem.setProperty("errors", errors);
+        log.warn("REST request validation failed path={} fieldCount={}",
+                request.getRequestURI(), errors.size());
         return ResponseEntity.badRequest().body(problem);
     }
 
@@ -57,6 +59,8 @@ public class ApiExceptionHandler {
         exception.getConstraintViolations().forEach(violation ->
                 errors.putIfAbsent(violation.getPropertyPath().toString(), violation.getMessage()));
         problem.setProperty("errors", errors);
+        log.warn("REST request constraint violation path={} fieldCount={}",
+                request.getRequestURI(), errors.size());
         return ResponseEntity.badRequest().body(problem);
     }
 
@@ -87,8 +91,10 @@ public class ApiExceptionHandler {
     public ResponseEntity<ProblemDetail> handleUnexpected(
             Exception exception,
             HttpServletRequest request) {
-        log.error("Unhandled API exception path={} type={}",
-                request.getRequestURI(), exception.getClass().getName());
+            Throwable cause = exception.getCause();
+            log.error("Unhandled API exception method={} path={} exceptionType={} causeType={}",
+                    request.getMethod(), request.getRequestURI(), exception.getClass().getName(),
+                    cause == null ? null : cause.getClass().getName());
         return response(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred.", request);
     }
 
@@ -96,6 +102,10 @@ public class ApiExceptionHandler {
             HttpStatusCode status,
             String detail,
             HttpServletRequest request) {
+        if (status.is4xxClientError()) {
+            log.warn("REST request rejected status={} method={} path={}",
+                    status.value(), request.getMethod(), request.getRequestURI());
+        }
         return ResponseEntity.status(status).body(problem(status, detail, request));
     }
 
