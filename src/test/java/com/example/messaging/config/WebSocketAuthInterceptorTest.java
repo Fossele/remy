@@ -17,6 +17,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import java.security.Principal;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -52,6 +53,29 @@ class WebSocketAuthInterceptorTest {
     }
 
     @Test
+    void connectUpdatesSessionPrincipalCallback() {
+        UUID userId = UUID.randomUUID();
+        Jwt jwt = Jwt.withTokenValue("token")
+                .header("alg", "HS256")
+                .subject(userId.toString())
+                .claim("roles", List.of("USER"))
+                .build();
+        when(jwtDecoder.decode("token")).thenReturn(jwt);
+
+        AtomicReference<Principal> sessionPrincipal = new AtomicReference<>();
+        StompHeaderAccessor accessor = StompHeaderAccessor.create(StompCommand.CONNECT);
+        accessor.addNativeHeader("Authorization", "Bearer token");
+        accessor.setUserChangeCallback(sessionPrincipal::set);
+        accessor.setLeaveMutable(true);
+        Message<?> connectMessage = MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
+
+        interceptor.preSend(connectMessage, channel);
+
+        assertThat(sessionPrincipal.get()).isNotNull();
+        assertThat(sessionPrincipal.get().getName()).isEqualTo(userId.toString());
+    }
+
+    @Test
     void connectRejectsMissingBearerToken() {
         assertThatThrownBy(() -> interceptor.preSend(connectMessage(null), channel))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -77,6 +101,7 @@ class WebSocketAuthInterceptorTest {
         if (authorization != null) {
             accessor.addNativeHeader("Authorization", authorization);
         }
+        accessor.setLeaveMutable(true);
         return MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
     }
 }
