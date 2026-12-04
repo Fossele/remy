@@ -25,6 +25,11 @@ public class NeighborhoodController {
         return neighborhoodService.listNeighborhoods();
     }
 
+    @GetMapping("/mine")
+    public List<MyNeighborhoodResponse> listMyNeighborhoods(@AuthenticationPrincipal Jwt jwt) {
+        return neighborhoodService.listMyNeighborhoods(currentUserId(jwt));
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public NeighborhoodResponse createNeighborhood(

@@ -251,6 +251,15 @@ curl -X POST \
 
 The response starts with status `PENDING`.
 
+### List my neighborhoods
+
+```bash
+curl http://localhost:8080/api/neighborhoods/mine \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+```
+
+Returns each neighborhood's details together with the authenticated user's membership record, including its `status` and `role`. Pending join requests are included.
+
 ### Verify
 
 Only an administrator or moderator can verify a member:

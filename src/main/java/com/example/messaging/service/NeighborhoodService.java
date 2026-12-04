@@ -11,7 +11,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
 @Service
@@ -49,6 +52,26 @@ public class NeighborhoodService {
         return neighborhoodRepository.findAll().stream()
                 .filter(Neighborhood::isActive)
                 .map(NeighborhoodResponse::fromEntity)
+                .toList();
+    }
+
+    public List<MyNeighborhoodResponse> listMyNeighborhoods(UUID userId) {
+        List<NeighborhoodMembership> memberships = membershipRepository.findByUserId(userId);
+        Map<UUID, Neighborhood> neighborhoods = neighborhoodRepository.findAllById(
+                        memberships.stream().map(NeighborhoodMembership::getNeighborhoodId).toList())
+                .stream()
+                .collect(Collectors.toMap(Neighborhood::getId, Function.identity()));
+
+        return memberships.stream()
+                .map(membership -> {
+                    Neighborhood neighborhood = neighborhoods.get(membership.getNeighborhoodId());
+                    if (neighborhood == null) {
+                        throw new IllegalStateException("Membership references a missing neighborhood");
+                    }
+                    return new MyNeighborhoodResponse(
+                            NeighborhoodResponse.fromEntity(neighborhood),
+                            NeighborhoodMembershipResponse.fromEntity(membership));
+                })
                 .toList();
     }
 

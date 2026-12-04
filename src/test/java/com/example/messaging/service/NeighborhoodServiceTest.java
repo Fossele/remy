@@ -12,6 +12,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -84,6 +85,36 @@ class NeighborhoodServiceTest {
 
         assertThat(membership.status()).isEqualTo("PENDING");
         assertThat(membership.role()).isEqualTo("MEMBER");
+    }
+
+    @Test
+    void listMyNeighborhoodsReturnsNeighborhoodDetailsAndMembershipStatus() {
+        UUID userId = UUID.randomUUID();
+        UUID neighborhoodId = UUID.randomUUID();
+        NeighborhoodMembership membership = NeighborhoodMembership.builder()
+                .id(UUID.randomUUID())
+                .neighborhoodId(neighborhoodId)
+                .userId(userId)
+                .status(NeighborhoodMembershipStatus.PENDING)
+                .role(NeighborhoodMembershipRole.MEMBER)
+                .build();
+        Neighborhood neighborhood = Neighborhood.builder()
+                .id(neighborhoodId)
+                .name("Maple Grove")
+                .location("North district")
+                .description("Local residents")
+                .active(true)
+                .build();
+        when(membershipRepository.findByUserId(userId)).thenReturn(List.of(membership));
+        when(neighborhoodRepository.findAllById(List.of(neighborhoodId))).thenReturn(List.of(neighborhood));
+
+        var result = service.listMyNeighborhoods(userId);
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).neighborhood().name()).isEqualTo("Maple Grove");
+        assertThat(result.get(0).membership().userId()).isEqualTo(userId);
+        assertThat(result.get(0).membership().status()).isEqualTo("PENDING");
+        assertThat(result.get(0).membership().role()).isEqualTo("MEMBER");
     }
 
     @Test

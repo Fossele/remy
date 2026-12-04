@@ -152,6 +152,43 @@ Authorization: Bearer ACCESS_TOKEN
 const neighborhoods = await api("/api/neighborhoods", { token });
 ```
 
+### List my neighborhoods
+
+```http
+GET /api/neighborhoods/mine
+Authorization: Bearer ACCESS_TOKEN
+```
+
+Returns the authenticated user's membership records, including pending and other statuses, paired with each neighborhood's details:
+
+```json
+[
+  {
+    "neighborhood": {
+      "id": "8c4e27b7-5a51-4c8c-8238-cfb8dcf87528",
+      "name": "Bepanda",
+      "location": "Douala III",
+      "description": "Community for Bepanda residents",
+      "active": true
+    },
+    "membership": {
+      "id": "6d0f9f8c-bb6a-4b1d-9e65-bf47796fc278",
+      "neighborhoodId": "8c4e27b7-5a51-4c8c-8238-cfb8dcf87528",
+      "userId": "17d50a6b-9f31-4d82-a122-ea4cfad66038",
+      "status": "PENDING",
+      "role": "MEMBER",
+      "verifiedAt": null
+    }
+  }
+]
+```
+
+```js
+const myNeighborhoods = await api("/api/neighborhoods/mine", { token });
+```
+
+Use `item.membership.status` to distinguish a pending join request from a verified membership.
+
 ### Join a neighborhood
 
 ```http
