@@ -28,8 +28,8 @@ COPY --from=builder /builder/extracted/application/ ./
 # Run as a non-root user for security
 USER 1000
 
-# Expose to 9000
-EXPOSE 9000
+# Expose the Spring Boot application port
+EXPOSE 8080
 
-# Start the application
-ENTRYPOINT ["java", "-jar", "application.jar"]
+# Start the application from the extracted layers
+ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
