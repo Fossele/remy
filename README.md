@@ -61,6 +61,7 @@ export JWT_REFRESH_TOKEN_TTL=30d
 ```
 
 The current development defaults are convenience values only. Never use the default JWT secret in production.
+For browser clients, configure `APP_CORS_ALLOWED_ORIGINS` as a comma-separated list of exact frontend origins. It defaults to `http://localhost:5173` for local development.
 
 ## Run locally
 
