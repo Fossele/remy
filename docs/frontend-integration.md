@@ -256,7 +256,39 @@ await api(`/api/neighborhoods/${neighborhoodId}/join`, {
 });
 ```
 
-Joining creates a `PENDING` membership. Only a verified administrator or moderator can verify it.
+Joining creates a `PENDING` membership. Verified administrators and moderators can review pending requests and approve them.
+
+### List pending membership requests
+
+```http
+GET /api/neighborhoods/{neighborhoodId}/members/pending
+Authorization: Bearer ACCESS_TOKEN
+```
+
+Returns pending membership records for the neighborhood, including each applicant's `userId` and `username`. The `userId` is needed for approval:
+
+```json
+[
+  {
+    "id": "6d0f9f8c-bb6a-4b1d-9e65-bf47796fc278",
+    "neighborhoodId": "8c4e27b7-5a51-4c8c-8238-cfb8dcf87528",
+    "userId": "17d50a6b-9f31-4d82-a122-ea4cfad66038",
+    "username": "neighborhood_resident",
+    "status": "PENDING",
+    "role": "MEMBER",
+    "verifiedAt": null
+  }
+]
+```
+
+Only verified neighborhood administrators and moderators can list pending requests. The response is an empty array when there are none.
+
+```js
+const pendingMembers = await api(
+  `/api/neighborhoods/${neighborhoodId}/members/pending`,
+  { token }
+);
+```
 
 ### Verify a member
 
@@ -271,6 +303,8 @@ await api(
   { method: "POST", token }
 );
 ```
+
+Pass the applicant's `userId` from a pending membership to approve them. The response contains the updated membership with status `VERIFIED`. Only pending memberships can be approved.
 
 ## Community project funds
 

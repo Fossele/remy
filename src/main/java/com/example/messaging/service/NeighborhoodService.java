@@ -23,6 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 public class NeighborhoodService {
     private final NeighborhoodRepository neighborhoodRepository;
     private final NeighborhoodMembershipRepository membershipRepository;
+    private final UserRepository userRepository;
     private final ChannelRepository channelRepository;
     private final MessageReportRepository reportRepository;
     private final AuditService auditService;
@@ -97,12 +98,34 @@ public class NeighborhoodService {
         return NeighborhoodMembershipResponse.fromEntity(membership);
     }
 
+    public List<PendingNeighborhoodMembershipResponse> listPendingMembers(UUID neighborhoodId, UUID moderatorId) {
+        requireModerator(neighborhoodId, moderatorId);
+        List<NeighborhoodMembership> pendingMemberships = membershipRepository.findByNeighborhoodIdAndStatus(
+                neighborhoodId, NeighborhoodMembershipStatus.PENDING);
+        Map<UUID, User> users = userRepository.findAllById(
+                        pendingMemberships.stream().map(NeighborhoodMembership::getUserId).toList())
+                .stream()
+                .collect(Collectors.toMap(User::getId, Function.identity()));
+        return pendingMemberships.stream()
+                .map(membership -> {
+                    User user = users.get(membership.getUserId());
+                    if (user == null) {
+                        throw new IllegalStateException("Membership references a missing user");
+                    }
+                    return PendingNeighborhoodMembershipResponse.fromEntity(membership, user.getUsername());
+                })
+                .toList();
+    }
+
     @Transactional
     public NeighborhoodMembershipResponse verifyMember(UUID neighborhoodId, UUID memberId, UUID moderatorId) {
         requireModerator(neighborhoodId, moderatorId);
         NeighborhoodMembership membership = membershipRepository
                 .findByNeighborhoodIdAndUserId(neighborhoodId, memberId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Membership not found"));
+        if (membership.getStatus() != NeighborhoodMembershipStatus.PENDING) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Membership is not pending");
+        }
         membership.setStatus(NeighborhoodMembershipStatus.VERIFIED);
         membership.setVerifiedAt(Instant.now());
         NeighborhoodMembership saved = membershipRepository.save(membership);

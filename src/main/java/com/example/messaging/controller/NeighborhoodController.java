@@ -46,6 +46,13 @@ public class NeighborhoodController {
         return neighborhoodService.joinNeighborhood(neighborhoodId, currentUserId(jwt));
     }
 
+    @GetMapping("/{neighborhoodId}/members/pending")
+    public List<PendingNeighborhoodMembershipResponse> listPendingMembers(
+            @PathVariable UUID neighborhoodId,
+            @AuthenticationPrincipal Jwt jwt) {
+        return neighborhoodService.listPendingMembers(neighborhoodId, currentUserId(jwt));
+    }
+
     @PostMapping("/{neighborhoodId}/members/{memberId}/verify")
     public NeighborhoodMembershipResponse verify(
             @PathVariable UUID neighborhoodId,
