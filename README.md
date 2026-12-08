@@ -63,6 +63,26 @@ export JWT_REFRESH_TOKEN_TTL=30d
 The current development defaults are convenience values only. Never use the default JWT secret in production.
 For browser clients, configure `APP_CORS_ALLOWED_ORIGINS` as a comma-separated list of exact frontend origins. It defaults to `http://localhost:5173` for local development.
 
+## Publish and deploy with Docker Hub
+
+Create a Docker Hub repository named `remy`, then add these repository secrets under **Settings > Secrets and variables > Actions**:
+
+- `DOCKERHUB_USERNAME`: your Docker Hub username
+- `DOCKERHUB_TOKEN`: a Docker Hub access token with read/write permissions
+
+The GitHub Actions workflow publishes `main`, version tags (`v*`), and commit-SHA image tags when code is pushed to GitHub. Copy `.env.example` to `.env` on the deployment host and set unique database passwords, a random `JWT_SECRET` of at least 32 bytes, `APP_CORS_ALLOWED_ORIGINS` to the frontend's exact origin(s), and your Docker Hub username. Do not commit `.env`.
+
+Deploy or update the app on the host after each successful image publish:
+
+```bash
+docker compose pull app
+docker compose up -d --no-build
+docker compose ps
+docker compose logs -f app
+```
+
+The Compose setup stores MySQL data in a named volume. It still publishes MySQL on host port `3307`; remove that port mapping on a public server if external database access is not needed.
+
 ## Run locally
 
 ```bash
